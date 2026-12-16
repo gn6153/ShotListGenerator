@@ -25,6 +25,6 @@
 ## 구현 및 검증
 작은 단위로 구현하고 pytest 테스트 추가. 각 단계에서 정상/실패/취소 경로 검증. 기존 모듈을 복사하기 전에 실제 API와 의존성 확인. 모델 및 FFmpeg 라이선스 고지 유지. 실데이터는 gitignore 대상 로컬 폴더에만 저장. 로그에는 민감 원문/키를 기록하지 않는다.
 
-테스트는 `python -m pytest`, 실행은 `python -m shotlist_generator`, 빌드는 `python tools/build_windows.py`(패키지명과 명령은 구현 시작 시 확정하고 여기에 갱신). 기존 SubtitleTool/FileTransfer 코드는 참고 또는 필요한 부분 이식만 하며 공유 패키지로 묶지 않는다(docs/03).
+테스트는 `python -m pytest`, 실행은 `python -m shotlist_generator`, 빌드는 `python tools/build_windows.py`(패키지 `shotlist_generator`, 빌드 결과 `dist/ShotListGenerator/`와 ZIP, 배포본 점검은 `ShotListGenerator.exe --check`). 기존 SubtitleTool/FileTransfer 코드는 참고 또는 필요한 부분 이식만 하며 공유 패키지로 묶지 않는다(docs/03).
 
 작업 완료 보고에는 변경 파일, 테스트 실행 결과, 미실행 테스트, 남은 위험 및 가정을 명시한다. 요구사항 변경 시 관련 문서도 함께 갱신한다. UI 디자인은 별도 승인된 시안 기준으로 진행한다.

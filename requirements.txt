@@ -1,0 +1,18 @@
+# 실행 의존성(개발·빌드에 확인한 버전). 모두 MIT/BSD 계열. 라이선스 고지는 THIRD_PARTY_NOTICES.txt.
+av>=16,<17
+numpy
+Pillow
+openpyxl==3.1.5
+python-docx==1.2.0
+faster-whisper==1.2.1
+ctranslate2==4.9.3
+winrt-runtime
+winrt-Windows.Media.Ocr
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Storage.Streams
+winrt-Windows.Globalization
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+# 빌드 전용
+pyinstaller>=6.22
+pytest

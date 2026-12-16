@@ -64,3 +64,8 @@ README 기준 배포는 FFmpeg 동봉, Whisper 모델 약 470MB, Python 없이 E
 - 영상은 한 번만 디코딩한다(`scan.decode_pass`). `LabelScanner`(컷 번호)와 `SubtitleScanner`(자막)가 같은 프레임을 받고, 음성 인식은 별도 스레드에서 동시에 돈다.
 - 실패 정책: 영상/시나리오/폴더/fps/OCR 불가/컷 0개는 `AnalysisError`(한국어 메시지, 중단). 음성 모델 없음·음성 오류·자막 박스 없음은 경고를 남기고 계속한다(경고에 대사·시나리오 원문 없음). 취소는 `Cancelled`(공용)로 모든 단계에서 동일하며, 이번 실행이 만든 에피소드 폴더만 삭제한다(기존 폴더는 시작 전에 거절하므로 지우지 않는다).
 - 테스트 가능성: OCR 리더와 음성 전사 함수를 주입한다(합성 영상 + 가짜 OCR로 통합 시험).
+
+
+## 배포 빌드(2026-12-16)
+- `python tools/build_windows.py`: PyInstaller onedir·windowed, 아이콘(`shotlist_generator/assets/app.ico`), Whisper small 모델·`THIRD_PARTY_NOTICES.txt`·`설치안내.txt` 동봉, 빌드 끝에 `--check`(라이브러리·OCR·모델·아이콘·Tk·분석용 spawn 프로세스) 실행 후 ZIP. 결과 약 760MB(폴더)/550MB(ZIP). 별도 ffmpeg 실행 파일은 동봉하지 않는다(PyAV 휠에 내장).
+- 배포본 실제 분석 실행(영상 입력 후 분석·저장)과 다른 PC(한국어 OCR 팩, 백신)에서의 실행은 아직 확인하지 않았다.
