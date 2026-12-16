@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShotList Generator 화면 시안 (초안 v0.1)</title>
+<style>
+  /* 색은 FileTransfer·SubtitleTool의 승인된 남색 테마(theme.py)와 같은 값이다. 각진 모서리, tkinter+ttk clam으로 구현 가능한 요소만 쓴다. */
+  :root{--bg:#111112;--surface:#161718;--inset:#0d0e0e;--hover:#1c1d1e;--pick:#232425;--line:#2b2c2d;--ctl:#4c4d4e;
+    --text:#f3f3f3;--sub:#b8b9ba;--mute:#8a8b8c;--primary:#ee011e;--primary-h:#ff2a40;--focus:#ff5a6a;--sel:#3b1519;
+    --warn-bg:#3a2b10;--err-bg:#3a1218;--info-bg:#1b2026;--amber:#f0b33d;--ok-bg:#0f2a1a;--ok-b:#1f9d55;--ok:#6fe3a0;--red:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:#000;color:var(--text);font:13px/1.45 "Noto Sans KR","Pretendard","Malgun Gothic",sans-serif}
+  .page{max-width:1500px;margin:0 auto;padding:16px}
+  .page h1{font-size:18px;margin:0 0 4px}.page p.note{color:var(--sub);margin:2px 0 10px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0}
+  .tabs button{background:var(--pick);color:var(--text);border:1px solid var(--ctl);padding:6px 14px;cursor:pointer;font:inherit}
+  .tabs button.on{background:var(--primary);border-color:var(--primary)}
+  .screen{display:none}.screen.on{display:block}
+  .win{background:var(--bg);border:1px solid var(--ctl);min-width:1280px;height:820px;display:flex;flex-direction:column;overflow:hidden}
+  .scroll{overflow-x:auto}
+  .head{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .logo{font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px}.logo i{font-style:normal;background:var(--primary);color:#fff;padding:1px 9px;transform:skewX(-10deg);display:inline-block;font-weight:800}.logo b{color:inherit}
+  .steps{display:flex;gap:0;margin:0 auto}.steps span{padding:4px 22px;color:var(--mute);border-right:1px solid var(--line)}.steps span:last-child{border-right:0}
+  .steps span.on{color:var(--text);border-bottom:2px solid var(--primary)}.steps span.done{color:var(--ok)}
+  .sp{flex:1}
+  .btn{display:inline-block;background:var(--pick);color:var(--text);border:1px solid var(--ctl);padding:4px 14px;white-space:nowrap;min-height:30px;line-height:20px}
+  .btn.p{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}.btn.dis{color:var(--mute);background:var(--hover);border-color:var(--line)}
+  .in{display:inline-block;background:var(--inset);border:1px solid var(--ctl);padding:4px 8px;min-width:60px;min-height:30px;color:var(--text);white-space:nowrap}
+  .card{background:var(--surface);border:1px solid var(--line);padding:14px 16px;margin:10px 16px 0}
+  .card h3{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:700}
+  .row{display:flex;align-items:center;gap:10px;margin:7px 0}.row label{width:104px;color:var(--sub);flex:none}.row .in.w{flex:1}
+  .hint{color:var(--mute);font-size:12px}
+  .banner{margin:10px 16px 0;padding:8px 12px;border:1px solid}
+  .banner.warn{background:var(--warn-bg);border-color:var(--amber);color:var(--amber)}
+  .banner.info{background:var(--info-bg);border-color:var(--focus);color:var(--text)}
+  .banner.ok{background:var(--ok-bg);border-color:var(--ok-b);color:var(--ok)}
+  .main{flex:1;min-height:0;display:flex;flex-direction:column}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--pick);color:var(--sub);font-weight:400;text-align:left;padding:4px 8px;border-right:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+  td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+  tr.warn td{background:var(--warn-bg)}tr.err td{background:var(--err-bg)}tr.sel td{background:var(--sel)}
+  .thumb{width:64px;height:36px;background:#2a3441;border:1px solid var(--ctl);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:10px}
+  .tag{display:inline-block;border:1px solid var(--amber);color:var(--amber);padding:0 6px;font-size:11px;margin-right:4px}
+  .tag.e{border-color:var(--red);color:var(--red)}.tag.i{border-color:var(--focus);color:var(--focus)}
+  .split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:10px;padding:10px 16px}
+  .pane{background:var(--surface);border:1px solid var(--line);min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .pane .t{padding:6px 10px;background:var(--pick);color:var(--sub);display:flex;gap:8px;align-items:center}
+  .pane .b{overflow:hidden;flex:1;min-height:0}
+  .big{width:100%;max-height:210px;aspect-ratio:16/9;background:#2a3441;border:1px solid var(--ctl);display:flex;align-items:center;justify-content:center;color:var(--mute)}
+  .frames{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  .field{margin:8px 0}.field label{display:block;color:var(--sub);margin-bottom:2px;font-size:12px}
+  .field .in{display:block;white-space:pre-line;min-height:30px}
+  .bar{height:14px;background:var(--inset);border:1px solid var(--ctl)}.bar i{display:block;height:100%;background:var(--primary)}
+  .foot{display:flex;gap:10px;align-items:center;padding:8px 16px;background:var(--surface);border-top:1px solid var(--line)}
+  .stat{color:var(--sub)}.stat b{color:var(--text)}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cmp .win{min-width:0;height:auto}
+  .rec{border:1px solid var(--ok-b);color:var(--ok);padding:0 8px;margin-left:8px;font-size:12px}
+  ul.chg{color:var(--sub);margin:4px 0 10px;padding-left:18px}
+  .below{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:12px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>ShotList Generator 화면 시안 <span style="color:var(--mute);font-weight:400">초안 v0.3 · 승인 전 (색·헤더 톤을 design/시안에 맞춤, 기능은 현행 유지)</span></h1>
+  <p class="note">근래 design/시안의 톤(무채색 near-black, 선명한 빨강 포인트, 각진 모서리)으로 색과 헤더를 맞췄다(tkinter+ttk clam). 데이터는 모두 가상 예시이고 썸네일은 자리 표시다. 두 도구가 어두운 테마만 쓰므로 라이트 모드는 그리지 않았다. 최소 창 크기 1280×720을 기준으로 하며 아래 화면은 가로 스크롤로 확인한다.</p>
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 1 입력 -->
+  <div class="screen" id="s0"><div class="scroll"><div class="win">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="on">1 입력</span><span>2 분석</span><span>3 검수</span><span>4 저장</span></div><span class="sp"></span><span class="hint">모든 분석은 이 PC에서만 실행됩니다</span><span class="hint" style="border-left:1px solid var(--line);padding-left:12px">EP001 · 24 fps</span></div>
+    <div class="main">
+      <div class="card"><h3>입력 파일</h3>
+        <div class="row"><label>편집 영상</label><span class="in w">D:\work\ep_reel.mp4</span><span class="btn">찾아보기</span></div>
+        <div class="row"><label>시나리오</label><span class="in w">D:\work\scenario.docx</span><span class="btn">찾아보기</span></div>
+        <div class="row"><label>출력 폴더</label><span class="in w">D:\work\shotlists</span><span class="btn">찾아보기</span><span class="hint">안에 에피소드 폴더(EP001)를 만들어 저장합니다</span></div>
+        <div class="row"><label>샷리스트 양식</label><span class="in w">기본 양식 (내장)</span><span class="btn">다른 양식 선택</span></div><p class="hint" style="margin:0 0 0 114px">처음부터 줄 필요 없어요. 기본 양식은 앱에 들어 있고, 회사·프로젝트마다 양식이 다를 때만 선택합니다.</p>
+      </div>
+      <div class="card"><h3>설정</h3>
+        <div class="row"><label>에피소드</label><span class="in">EP001</span><label style="width:90px">시작 프레임</label><span class="in">101</span><label style="width:50px">fps</label><span class="in">24</span><span class="hint">영상에서 읽은 값: 24fps · 11,414프레임 · 7:55</span></div>
+        <div class="row"><label>컷 번호 글자색</label><span class="in">자동 검출</span><span class="hint">못 찾으면 직접 지정할 수 있어요</span></div>
+      </div>
+      <div class="banner ok">입력 확인 완료: 24fps · 음성 있음 · 한국어 OCR 사용 가능 · 음성 인식 모델 있음</div>
+      <div class="banner warn">영상 fps(30)가 설정(24)과 달라 분석할 수 없습니다. 설정을 확인해 주세요. <span class="hint" style="color:var(--amber)">← fps가 다를 때의 모습</span></div>
+      <div class="sp"></div>
+    </div>
+    <div class="foot"><span class="sp"></span><span class="btn p">분석 시작</span></div>
+  </div></div></div>
+
+  <!-- 2 분석 -->
+  <div class="screen" id="s1"><div class="scroll"><div class="win">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="done">1 입력</span><span class="on">2 분석</span><span>3 검수</span><span>4 저장</span></div></div>
+    <div class="main" style="align-items:center;justify-content:center">
+      <div class="card" style="width:640px;text-align:center;margin:0">
+        <div style="color:var(--sub);margin-bottom:10px">컷과 샷리스트 초안을 만들고 있습니다</div>
+        <div class="bar" style="margin-bottom:8px"><i style="width:41%"></i></div>
+        <div class="hint" style="margin-bottom:14px">41%  ·  경과 2분 10초  ·  검수 필요 15개 발견</div>
+        <table style="width:auto;margin:0 auto">
+          <tr><td style="border:0;color:var(--ok)">●</td><td style="border:0">컷 번호 읽기</td><td style="border:0;text-align:right;color:var(--ok)">완료</td></tr>
+          <tr><td style="border:0;color:var(--primary)">◐</td><td style="border:0">음성 인식</td><td style="border:0;text-align:right">진행 중</td></tr>
+          <tr><td style="border:0;color:var(--mute)">○</td><td style="border:0;color:var(--mute)">시나리오 정렬</td><td style="border:0;text-align:right;color:var(--mute)">대기</td></tr>
+          <tr><td style="border:0;color:var(--mute)">○</td><td style="border:0;color:var(--mute)">썸네일 만들기</td><td style="border:0;text-align:right;color:var(--mute)">대기</td></tr>
+        </table>
+        <div style="margin-top:16px"><span class="btn">취소</span></div>
+        <p class="hint" style="margin:10px 0 0">취소하면 지금까지의 결과는 저장되지 않고 원본 파일은 그대로입니다.</p>
+      </div>
+    </div>
+  </div></div></div>
+
+  <!-- 3A 검수: 표 + 상세 패널 -->
+  <div class="screen" id="s2"><div class="scroll"><div class="win" id="winA"></div></div></div>
+
+  <!-- 3 검수: 여러 컷 선택 + 검색 + 일괄 편집 -->
+  <div class="screen" id="s3"><div class="scroll"><div class="win" id="winB"></div></div></div>
+
+  <!-- 입력 오류 모달 -->
+  <div class="screen" id="s6"><div class="scroll"><div class="win" style="position:relative">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="on">1 입력</span><span>2 분석</span><span>3 검수</span><span>4 저장</span></div></div>
+    <div class="main"><div class="card"><h3>설정</h3><div class="row"><label>출력 폴더</label><span class="in w">D:\work\shotlists</span></div><div class="row"><label>에피소드</label><span class="in" style="border-color:var(--red)">EP 180/a</span></div></div></div>
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center">
+      <div style="width:520px;background:var(--surface);border:1px solid var(--ctl)">
+        <div style="padding:8px 14px;background:var(--pick);font-weight:700">입력을 확인해 주세요</div>
+        <div style="padding:14px"><div class="banner warn" style="margin:0 0 8px">에피소드 이름에 쓸 수 없는 문자가 있습니다: (공백) /<br>글자, 숫자, 밑줄(_), 하이픈(-)만 사용할 수 있어요.</div>
+          <div class="banner warn" style="margin:0">이 폴더에 파일을 저장할 수 없습니다(권한 또는 읽기 전용):<br>D:\work\shotlists</div></div>
+        <div style="padding:10px 14px;text-align:right;border-top:1px solid var(--line)"><span class="btn p">확인</span></div>
+      </div></div>
+  </div></div></div>
+
+  <!-- 4 저장 -->
+  <div class="screen" id="s4"><div class="scroll"><div class="win">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="done">1 입력</span><span class="done">2 분석</span><span class="done">3 검수</span><span class="on">4 저장</span></div></div>
+    <div class="main">
+      <div class="card"><h3>저장 전 확인</h3>
+        <p style="margin:4px 0">컷 <b>154</b>개 · 길이 합계 <b>11,414</b>프레임 = 영상 전체 프레임 ✔</p>
+        <p style="margin:4px 0;color:var(--amber)">검수 필요 표시가 남은 컷 <b>3</b>개 — 그대로 저장하면 비고(P열)에 "검수 필요: 사유"가 적힙니다.</p>
+        <div class="row"><label>저장 위치</label><span class="in w">D:\work\shotlists\EP001\EP001_샷리스트.xlsx</span><span class="btn">폴더 열기</span></div>
+        <p class="hint">샷리스트 탭만 만들고, 양식의 과거 데이터·이미지·외부 탭 참조는 넣지 않습니다. 같은 이름의 파일이 있으면 덮어쓰지 않고 물어봅니다.</p>
+      </div>
+      <div class="banner ok">저장 완료: EP001_샷리스트.xlsx (썸네일 154개 포함)</div>
+    </div>
+    <div class="foot"><span class="btn">폴더 열기</span><span class="sp"></span><span class="btn">이전: 검수</span><span class="btn p">저장</span></div>
+  </div></div></div>
+
+  <!-- 분석(갱신): 실제 파이프라인 단계 기준. 승인 대기 -->
+  <div class="screen" id="s7"><div class="scroll"><div class="win">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="done">1 입력</span><span class="on">2 분석</span><span>3 검수</span><span>4 저장</span></div></div>
+    <div class="main" style="align-items:center;justify-content:center">
+      <div class="card" style="width:640px;text-align:center;margin:0">
+        <div style="color:var(--sub);margin-bottom:10px">컷과 샷리스트 초안을 만들고 있습니다</div>
+        <div class="bar" style="margin-bottom:8px"><i style="width:52%"></i></div>
+        <div class="hint" style="margin-bottom:14px">52%  ·  경과 2분 05초</div>
+        <table style="width:auto;margin:0 auto;text-align:left">
+          <tr><td style="border:0;color:var(--primary)">◐</td><td style="border:0">영상 분석 (컷 번호 · 자막 읽기)</td><td style="border:0;text-align:right;padding-left:24px">진행 중 · 78%</td></tr>
+          <tr><td style="border:0;color:var(--primary)">◐</td><td style="border:0">음성 인식 <span class="hint">(영상 분석과 동시에 진행)</span></td><td style="border:0;text-align:right;padding-left:24px">진행 중 · 51%</td></tr>
+          <tr><td style="border:0;color:var(--mute)">○</td><td style="border:0;color:var(--mute)">시나리오 정렬</td><td style="border:0;text-align:right;color:var(--mute);padding-left:24px">대기</td></tr>
+          <tr><td style="border:0;color:var(--mute)">○</td><td style="border:0;color:var(--mute)">썸네일 만들기</td><td style="border:0;text-align:right;color:var(--mute);padding-left:24px">대기</td></tr>
+          <tr><td style="border:0;color:var(--mute)">○</td><td style="border:0;color:var(--mute)">정리</td><td style="border:0;text-align:right;color:var(--mute);padding-left:24px">대기</td></tr>
+        </table>
+        <div class="banner warn" style="margin:14px 0 0;text-align:left">자막 박스를 찾지 못해 자막 인식을 건너뛰었습니다(음성 인식 결과를 사용). <span class="hint" style="color:var(--amber)">← 경고는 분석을 멈추지 않고 이렇게 쌓입니다</span></div>
+        <div style="margin-top:16px"><span class="btn">취소</span></div>
+        <p class="hint" style="margin:10px 0 0">취소하면 지금까지의 결과는 저장되지 않고 원본 파일은 그대로입니다. 음성 인식은 몇 초 늦게 멈출 수 있어요.</p>
+      </div>
+    </div>
+  </div></div></div>
+
+  <!-- 닫기 확인: 승인 대기 -->
+  <div class="screen" id="s8"><div class="scroll"><div class="win" style="position:relative">
+    <div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="done">1 입력</span><span class="done">2 분석</span><span class="on">3 검수</span><span>4 저장</span></div></div>
+    <div class="main"><div class="card"><h3>검수</h3><p class="hint" style="margin:0">(검수 화면 위에 모달이 뜬 모습)</p></div></div>
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center">
+      <div style="width:560px;background:var(--surface);border:1px solid var(--ctl)">
+        <div style="padding:8px 14px;background:var(--pick);font-weight:700">저장하지 않은 수정이 있습니다</div>
+        <div style="padding:14px"><p style="margin:0 0 8px">수정한 컷 <b>12</b>개가 저장되지 않았습니다. 이대로 닫으면 이 수정은 사라집니다.</p>
+          <div class="banner info" style="margin:0">결과 폴더(썸네일 154개 포함)<br>D:\work\shotlists\EP001<br>를 함께 지울 수도 있어요. 이 폴더는 이번 분석이 만든 것입니다.</div></div>
+        <div style="padding:10px 14px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line);flex-wrap:wrap"><span class="btn">취소</span><span class="btn">폴더 남기고 닫기</span><span class="btn">폴더 지우고 닫기</span><span class="btn p">저장하러 가기</span></div>
+      </div></div>
+  </div></div></div>
+
+  <!-- 비교 -->
+  <div class="screen" id="s5">
+    <p class="note">검수는 A안으로 확정(2026-12-15). 이 탭은 이번에 추가한 검수 기능 정리.</p>
+    <ul class="chg"><li><b>일괄 편집</b>: 컷을 여러 개 고르면(체크 또는 Shift/Ctrl 선택) 오른쪽이 일괄 편집으로 바뀐다. time·bg는 한 값으로 설정, chr·prp는 추가 / 제거 / 바꾸기. 적용 전에 바뀌는 컷 수와 결과를 미리 보고, 적용 후 되돌리기(Ctrl+Z)가 된다.</li>
+    <li><b>검색</b>: 위쪽 검색 칸에 어셋명이나 컷 번호, 대사를 넣으면 그 값이 들어 있는 컷만 표에 남는다. 검색 결과를 전체 선택해 바로 일괄 편집으로 이어 갈 수 있다. 일치하는 부분은 강조한다.</li>
+    <li>어셋명은 정확한 낱말 단위로만 바꾼다("돌"을 바꿔도 "돌멩이"는 그대로). 다른 분류(chr/prp)의 같은 글자는 바꾸지 않는다.</li></ul>
+  </div>
+</div>
+
+<script>
+const rows=[
+ [1,'0110',101,390,290,'낮','숲속','주인공A','돌멩이','',''],
+ [2,'0120',101,560,460,'낮','숲속','주인공A\n동료B','','','검수 필요: 페이드 경계'],
+ [3,'0130',101,140,40,'낮','협곡','주인공A','','',''],
+ [4,'0135',101,183,83,'낮','협곡','주인공A','바위(기댐)','안녕, 오늘 날씨 좋다','' ],
+ [5,'0140',101,151,51,'낮','협곡','주인공A\n동료B','','',''],
+ [6,'0150',101,193,93,'낮','협곡','주인공A','','',''],
+ [7,'(없음)',101,250,150,'','','','','','검수 필요: 번호 미인식'],
+ [8,'0160',101,143,43,'낮','숲속','동료B','','',''],
+ [9,'0110(회상)',101,181,81,'','','','','','검수 필요: 괄호 주석 번호, 번호 반복'],
+ [10,'0170',101,195,95,'낮','숲속','주인공A','카드','',''],
+];
+const flagged=r=>r[10].startsWith('검수');
+function tbl(withThumb,sel,checked=[],hl=''){
+  let h='<table><tr><th style="width:24px">☐</th><th>순서</th><th>컷넘버</th><th>시작</th><th>끝</th><th>길이</th>'+(withThumb?'<th>썸네일</th>':'')+'<th>영상 파일명</th><th>time</th><th>bg</th><th>chr</th><th>prp / ui</th><th>대사(화면 자막)</th><th>비고</th></tr>';
+  rows.filter(r=>!hl||[r[1],r[5],r[6],r[7],r[8],r[9]].join(' ').includes(hl)).forEach((r,i0)=>{
+    const i=rows.indexOf(r);
+    const cls=(i===sel||checked.includes(i)?'sel ':'')+(flagged(r)?(r[1]==='(없음)'?'err':'warn'):'');
+    const ok=/^\d{4}$/.test(r[1]);
+    h+=`<tr class="${cls}"><td>${checked.includes(i)?'☑':'☐'}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td>`+(withThumb?`<td><div class="thumb">${r[1]}</div></td>`:'')+
+      `<td>${ok?'EP001_'+r[1]+'.mp4':''}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7].replace(/\n/g,', ')}</td><td>${r[8]}</td><td>${r[9]}</td><td>${r[10]?'<span class="tag'+(r[1]==='(없음)'?' e':'')+'">'+r[10].replace('검수 필요: ','검수 필요 · ')+'</span>':''}</td></tr>`;
+  });
+  return h+'</table>';
+}
+const toolbarT=(q)=>'<div style="display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--surface)"><span class="btn">전체 154</span><span class="btn" style="border-color:var(--amber);color:var(--amber)">검수 필요 15</span><span class="in" style="min-width:260px;color:SEARCHCOLOR">SEARCHTEXT</span><span class="sp"></span><span class="btn">이전 검수 필요 (Shift+F3)</span><span class="btn">다음 검수 필요 (F3)</span></div>'.replace('SEARCHCOLOR',q?'var(--text)':'var(--mute)').replace('SEARCHTEXT',q||'어셋명·컷 번호·대사 검색');
+const toolbar=toolbarT('');
+const head=(on)=>'<div class="head"><span class="logo"><i>SL</i>ShotList Generator</span><div class="steps"><span class="done">1 입력</span><span class="done">2 분석</span><span class="on">3 검수</span><span>4 저장</span></div><span class="sp"></span><span class="hint">변경 사항은 분석 결과와 따로 보존됩니다</span></div>';
+const detail=`<div class="t"><b style="color:var(--text)">컷 0120</b><span class="tag">검수 필요 · 페이드 경계</span></div><div class="b" style="padding:10px;overflow:auto">
+ <div class="big">첫 프레임 썸네일 (프레임 289)</div>
+ <div class="frames"><div class="thumb" style="width:auto;height:48px">시작</div><div class="thumb" style="width:auto;height:48px">중간</div><div class="thumb" style="width:auto;height:48px">끝</div></div>
+ <div class="banner warn" style="margin:6px 0">표기가 어두운 프레임에서 바뀌었습니다. 화면이 보이는 첫 프레임과 다르면 시작 프레임을 직접 고치세요.</div>
+ <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--sub)">시작 프레임(영상)</span><span class="in">289</span><span class="btn">적용</span><span class="hint">길이·썸네일이 다시 계산됩니다</span></div>
+ <div class="field"><label>time</label><span class="in">낮</span></div><div class="field"><label>bg</label><span class="in">숲속</span></div>
+ <div class="field"><label>chr (줄바꿈으로 구분)</label><span class="in">주인공A\n동료B</span></div><div class="field"><label>prp / ui</label><span class="in">&nbsp;</span></div>
+ <div class="field"><label>근거</label><span class="in" style="color:var(--sub)">시나리오 씬 2 지문 · 음성 00:12 · 영상 프레임 확인: 미확인</span></div></div>`;
+document.getElementById('winA').innerHTML=head()+toolbar+'<div class="split"><div class="pane"><div class="t">컷 목록</div><div class="b">'+tbl(true,1)+'</div></div><div class="pane">'+detail+'</div></div><div class="foot"><span class="stat">컷 <b>154</b> · 검수 필요 <b>15</b> · 수정 <b>0</b></span><span class="sp"></span><span class="btn">이전: 분석</span><span class="btn p">다음: 저장</span></div>';
+const bulk=`<div class="t"><b style="color:var(--text)">7컷 선택됨 · 일괄 편집</b></div><div class="b" style="padding:10px;overflow:auto">
+ <div class="banner info" style="margin:0 0 8px">검색 "주인공A" 결과 7컷이 선택되어 있습니다. 비워 둔 항목은 바꾸지 않아요.</div>
+ <div class="field"><label>time</label><span class="in">설정: 낮</span></div>
+ <div class="field"><label>bg</label><span class="in">설정: 협곡</span></div>
+ <div class="field"><label>chr</label><div style="display:flex;gap:6px;margin-bottom:4px"><span class="btn" style="border-color:var(--primary)">바꾸기</span><span class="btn">추가</span><span class="btn">제거</span></div>
+   <div style="display:flex;gap:6px;align-items:center"><span class="in" style="flex:1">주인공A</span>→<span class="in" style="flex:1">주인공 A(청년)</span></div></div>
+ <div class="field"><label>prp / ui</label><div style="display:flex;gap:6px"><span class="btn">바꾸기</span><span class="btn">추가</span><span class="btn">제거</span></div></div>
+ <div class="banner warn" style="margin:8px 0 6px">미리 보기: chr에서 "주인공A"가 들어 있는 7컷 중 7컷이 바뀝니다. "주인공A2"처럼 일부만 같은 글자는 바꾸지 않아요. 검수 필요 표시가 있는 1컷이 포함되어 있습니다.</div>
+ <div style="display:flex;gap:8px"><span class="btn p">7컷에 적용</span><span class="btn">되돌리기 (Ctrl+Z)</span></div></div>`;
+document.getElementById('winB').innerHTML=head()+toolbarT('주인공A')+'<div class="split"><div class="pane"><div class="t">검색 결과 7 / 154 컷 <span class="hint">· 전체 선택 · 선택 해제</span></div><div class="b">'+tbl(true,-1,[0,1,2,3,4,5,9],'주인공A')+'</div></div><div class="pane">'+bulk+'</div></div><div class="foot"><span class="stat">컷 <b>154</b> · 검수 필요 <b>15</b> · 수정 <b>0</b></span><span class="sp"></span><span class="btn">이전: 분석</span><span class="btn p">다음: 저장</span></div>';
+const names=['1 입력','2 분석','3 검수','3 검수 · 일괄 편집·검색','4 저장','검수 기능 정리','입력 오류 모달','분석(갱신)','닫기 확인'];
+const tabs=document.getElementById('tabs');
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(i);tabs.appendChild(b)});
+function show(i){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s'+i));[...tabs.children].forEach((b,k)=>b.classList.toggle('on',k===i))}
+show(2);
+</script>
+</body>
+</html>
