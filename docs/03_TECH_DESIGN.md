@@ -70,3 +70,5 @@ Python Windows 데스크톱 앱. 기존 SubtitleTool·FileTransfer와 별도 저
 - `python tools/build_windows.py`: PyInstaller onedir·windowed, 아이콘(`shotlist_generator/assets/app.ico`), Whisper small 모델·`THIRD_PARTY_NOTICES.txt`·`설치안내.txt` 동봉, 빌드 끝에 `--check`(라이브러리·OCR·모델·아이콘·Tk·분석용 spawn 프로세스) 실행 후 ZIP. 결과 약 760MB(폴더)/550MB(ZIP). 별도 ffmpeg 실행 파일은 동봉하지 않는다(PyAV 휠에 내장).
 - 검증 상태: 배포본 EXE에서 샘플 1편의 분석→저장은 확인했다(2026-12-16, 로컬 PC 1대, 범위와 한계는 `04_VALIDATION.md`). 다른 PC(한국어 OCR 팩 없음, 백신 환경)·다른 영상·EXE 안의 검수 편집·취소/오류 경로는 **아직 확인하지 않았다**.
 
+## 라이선스
+사용하는 외부 라이브러리와 모델에는 각 구성 요소의 라이선스가 적용된다.
