@@ -65,3 +65,8 @@ Thumbs.db
 # 디자인 작업물: 시안 캡처에는 사내 샘플 표기가 들어 있을 수 있어 올리지 않는다. 앱 아이콘만 shotlist_generator/assets/에 둔다.
 design/
 !shotlist_generator/assets/app.ico
+
+# 공개 점검용 로컬 식별자 목록(회사·작품 식별 문자열)은 저장소에 두지 않는다
+public-check.local.txt
+*.local.txt
+*.local.json

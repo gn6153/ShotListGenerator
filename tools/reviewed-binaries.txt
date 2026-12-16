@@ -1,0 +1,6 @@
+# Binary files a person has reviewed and approved for the public repository.
+# Format: <SHA-256>  <path>. The check matches the hash, so changed content is blocked again.
+# Add a line only after looking at the file and its metadata for company or personal information.
+# app.ico: user-supplied app icon (design/icon, 16-256px). Contains image data only, no text metadata (checked).
+# Origin/authorship of the artwork is recorded as 'user-supplied; confirm' in THIRD_PARTY_NOTICES.txt.
+16bd6d2da396c27a98730b19ded033ba28d6ed61b7665fc58f889348c52496f4  shotlist_generator/assets/app.ico

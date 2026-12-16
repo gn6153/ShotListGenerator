@@ -64,15 +64,15 @@ if __name__ == "__main__":
         wait(lambda: window()[0] != 0, 60, "창")
         time.sleep(4)
         shot(f"{prefix}_1_input.png")
-        click(-90, -30)                       # 분석 시작
+        click(-90, -38)                       # 분석 시작
         folder = out / "EP001"
         wait(lambda: (folder / "thumbs").exists() and len(list((folder / "thumbs").glob("*.jpg"))) >= 150, 900, "썸네일")
         time.sleep(8)
         shot(f"{prefix}_2_review.png")
-        click(-90, -30)                       # 다음: 저장
+        click(-90, -38)                       # 다음: 저장
         time.sleep(2)
         shot(f"{prefix}_3_save_screen.png")
-        click(-90, -30)                       # 저장
+        click(-90, -38)                       # 저장
         ok = wait(lambda: any(folder.glob("*.xlsx")), 120, "XLSX")
         time.sleep(3)
         shot(f"{prefix}_4_saved.png")

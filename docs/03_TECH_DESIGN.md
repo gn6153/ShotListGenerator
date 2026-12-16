@@ -8,7 +8,7 @@ Python Windows 데스크톱 앱. 기존 SubtitleTool·FileTransfer와 별도 저
 ## 기존 코드 활용 원칙
 - 같은 상위 폴더의 로컬 소스(`../SubtitleTool`, `../FileTransfer`)를 읽어 확인했다(2026-12-15). 원본은 수정하지 않는다.
 - **공유 패키지나 서브모듈로 묶지 않는다.** 공통화 비용이 이득보다 크면 참고만 하고 이 프로젝트에 맞게 다시 쓴다. 코드를 가져올 때는 필요한 부분만 이식하고 파일 머리에 출처와 가져온 날짜를 적는다.
-- 복사 전 실제 API·의존성·테스트를 확인한다. 외부 의존성(PyAV, FFmpeg LGPL 공유 빌드, faster-whisper, winrt, python-docx, openpyxl) 라이선스 고지를 유지한다. 두 저장소는 사용자 본인 소유이며 별도 라이선스 파일은 없다.
+- 복사 전 실제 API·의존성·테스트를 확인한다. 외부 의존성(PyAV와 휠 내장 FFmpeg, faster-whisper, winrt, python-docx, openpyxl) 라이선스 고지를 유지한다. 두 저장소에는 별도 라이선스 파일이 없다. 이 코드의 권리 귀속(개인·업무상저작물 여부)은 **확인되지 않았으며** 사용자 소유로 단정하지 않는다. 권리·공개 승인은 내부 검토 사항이다.
 
 ## 기존 코드 대조 결과
 | 기존 파일 | 확인된 실제 구현 | 판단 |
@@ -30,7 +30,7 @@ Python Windows 데스크톱 앱. 기존 SubtitleTool·FileTransfer와 별도 저
 
 미확인: SubtitleTool `ui/workspace.py`, `ui/editor.py`, FileTransfer `ui/popup.py`, `notices.py`, `keyboard.py`는 아직 읽지 않았다. 사용 전 검토한다. 기존 HTML 썸네일 이전 툴은 소스 미확보이며 확보 전 재사용을 확정하지 않는다.
 
-README 기준 배포는 FFmpeg 동봉, Whisper 모델 약 470MB, Python 없이 EXE 실행이다. 의존성은 faster-whisper 1.2.1, `av>=16,<17`, openpyxl 3.1.5, python-docx 1.2.0, winrt OCR 패키지다. 비전 런타임(후보: llama.cpp 계열, ONNX Runtime, PyTorch 등)은 PoC에서 의존성 충돌, 설치 크기, PyInstaller 호환을 확인한다.
+기존 도구(SubtitleTool) README 기준 배포는 별도 FFmpeg 동봉, Whisper 모델 약 470MB, Python 없이 EXE 실행이다. 이 프로젝트의 배포본은 별도 ffmpeg 실행 파일을 동봉하지 않고 PyAV 휠 내장 FFmpeg를 쓴다. 의존성은 faster-whisper 1.2.1, `av>=16,<17`, openpyxl 3.1.5, python-docx 1.2.0, winrt OCR 패키지다. 비전 런타임(후보: llama.cpp 계열, ONNX Runtime, PyTorch 등)은 PoC에서 의존성 충돌, 설치 크기, PyInstaller 호환을 확인한다.
 
 ## 컷 인덱싱
 **프로토타입 구현(`shotlist_generator/`, 2026-12-15)**: PyAV로 전체 프레임을 한 번 순차 디코딩하고, 좌상단 ROI에서 표기 글자색(단색) 픽셀 마스크가 바뀐 프레임에서만 Windows OCR을 호출한다. OCR 입력은 배경을 지운 흑백 마스크이며 여백·크기를 바꿔 재시도한다(Windows OCR이 여백과 크기에 민감함을 확인). 검은 선 등 배경은 색 거리로 제외(허용 오차 22; 45는 오검출). 글자색은 프로젝트마다 다를 수 있어 설정값이다(자동 검출은 미구현). OCR 엔진은 `ocr.py`의 `Reader` 인터페이스 뒤에 두어 교체 가능하게 한다. 현재는 Windows 내장 OCR(별도 라이선스 부담 없음, 언어 팩 필요). 후보 대안은 모두 Apache-2.0 계열이며 채택 전 라이선스 전문과 모델 가중치 라이선스를 확인한다: Tesseract(+kor 학습 데이터), RapidOCR/PaddleOCR(ONNX), EasyOCR. 대안은 PoC에서 같은 샘플로 비교한 뒤 정한다. 글자색 문제는 OCR 엔진이 아니라 변화 감지 마스크의 문제다. 알려진 한계: 페이드 중 글자가 어두워지거나 가려지면 오독·미인식, 글자색이 다르면 동작하지 않음.
@@ -68,5 +68,5 @@ README 기준 배포는 FFmpeg 동봉, Whisper 모델 약 470MB, Python 없이 E
 
 ## 배포 빌드(2026-12-16)
 - `python tools/build_windows.py`: PyInstaller onedir·windowed, 아이콘(`shotlist_generator/assets/app.ico`), Whisper small 모델·`THIRD_PARTY_NOTICES.txt`·`설치안내.txt` 동봉, 빌드 끝에 `--check`(라이브러리·OCR·모델·아이콘·Tk·분석용 spawn 프로세스) 실행 후 ZIP. 결과 약 760MB(폴더)/550MB(ZIP). 별도 ffmpeg 실행 파일은 동봉하지 않는다(PyAV 휠에 내장).
-- 배포본 실제 분석 실행(영상 입력 후 분석·저장)과 다른 PC(한국어 OCR 팩, 백신)에서의 실행은 아직 확인하지 않았다.
+- 검증 상태: 배포본 EXE에서 샘플 1편의 분석→저장은 확인했다(2026-12-16, 로컬 PC 1대, 범위와 한계는 `04_VALIDATION.md`). 다른 PC(한국어 OCR 팩 없음, 백신 환경)·다른 영상·EXE 안의 검수 편집·취소/오류 경로는 **아직 확인하지 않았다**.
 

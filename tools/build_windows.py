@@ -11,6 +11,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "ShotListGenerator"
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+from collect_licenses import collect as collect_licenses  # noqa: E402
 from shotlist_generator import __version__  # noqa: E402
 
 
@@ -64,6 +66,10 @@ def main() -> None:
     shutil.copytree(model, out / "models" / model.name, ignore=shutil.ignore_patterns(".cache"))
     shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.txt", out / "THIRD_PARTY_NOTICES.txt")
     shutil.copyfile(ROOT / "설치안내.txt", out / "설치안내.txt")
+    # 라이선스 고지 파일과 전문(licenses/)을 ZIP에 함께 넣는다. 목록(INVENTORY.txt)이 없으면 빌드를 멈춘다.
+    inventory = collect_licenses(out)
+    if not inventory.is_file():
+        raise SystemExit("라이선스 목록을 만들지 못했습니다.")
     check(out / f"{NAME}.exe")
     print(shutil.make_archive(str(release / f"{NAME}-{__version__}"), "zip", release, NAME))
 
