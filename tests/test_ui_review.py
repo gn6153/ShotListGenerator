@@ -82,3 +82,40 @@ def test_boundary_move_rejects_bad_value_without_crash(screen, monkeypatch):
     screen._apply_start(1, "abc")
     screen._apply_start(0, "5")
     assert len(shown) == 2
+
+
+def test_free_name(tmp_path):
+    from shotlist_generator.ui.save_screen import free_name
+    (tmp_path / "A.xlsx").write_text("x")
+    assert free_name(tmp_path, "A.xlsx") == "A_2.xlsx"
+    (tmp_path / "A_2.xlsx").write_text("x")
+    assert free_name(tmp_path, "A.xlsx") == "A_3.xlsx"
+
+
+def test_save_screen_saves_and_blocks_second_save(app, screen):
+    app.session = screen.session
+    app.go_save()
+    save = app.screens["save"]
+    assert str(save.save_button.cget("state")) == "normal"
+    save.save()
+    assert screen.session.saved and screen.session.xlsx.exists()
+    assert str(save.save_button.cget("state")) == "disabled"
+
+
+def test_save_screen_blocks_when_lengths_inconsistent(app, screen):
+    screen.review.rows[0].length += 1
+    app.session = screen.session
+    app.go_save()
+    assert str(app.screens["save"].save_button.cget("state")) == "disabled"
+
+
+def test_existing_file_is_not_overwritten(app, screen, monkeypatch):
+    from shotlist_generator.ui import save_screen
+    app.session = screen.session
+    app.go_save()
+    screen.session.xlsx.write_bytes(b"user file")
+    monkeypatch.setattr(save_screen, "confirm", lambda *a, **k: "alt")
+    app.screens["save"].save()
+    assert screen.session.xlsx.read_bytes() == b"user file"
+    assert (screen.session.folder / "EP1_샷리스트_2.xlsx").exists() or any(
+        p.name.endswith("_2.xlsx") for p in screen.session.folder.iterdir())

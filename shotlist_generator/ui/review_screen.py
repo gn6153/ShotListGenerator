@@ -14,9 +14,9 @@ try:  # 썸네일 표시는 Pillow가 있을 때만(openpyxl 의존으로 항상
 except ImportError:  # pragma: no cover
     Image = ImageTk = None
 
-COLUMNS = (("order", "순서", 48), ("cut", "컷넘버", 64), ("start", "시작", 52), ("end", "끝", 52), ("length", "길이", 48),
-           ("time", "time", 70), ("bg", "bg", 120), ("chr", "chr", 130), ("prp", "prp/ui", 110),
-           ("dialogue", "대사", 260), ("note", "비고", 200))
+COLUMNS = (("order", "순서", 40), ("cut", "컷넘버", 56), ("start", "시작", 42), ("end", "끝", 42), ("length", "길이", 42),
+           ("time", "time", 56), ("bg", "bg", 80), ("chr", "chr", 80), ("prp", "prp/ui", 70),
+           ("dialogue", "대사", 190), ("note", "비고", 170))
 SEARCH_COLUMN = {"cut_label": "cut", "time": "time", "bg": "bg", "chr": "chr", "prp": "prp", "dialogue": "dialogue"}
 THUMB = (64, 36)
 BIG = (320, 180)
@@ -75,9 +75,20 @@ class ReviewScreen(ttk.Frame):
 
         main = ttk.Frame(self, style="App.TFrame")
         main.pack(fill="both", expand=True)
-        self.panel = tk.Frame(main, background=theme.surface, width=360, highlightbackground=theme.line, highlightthickness=1)
-        self.panel.pack(side="right", fill="y")
-        self.panel.pack_propagate(False)
+        outer = tk.Frame(main, background=theme.surface, width=360, highlightbackground=theme.line, highlightthickness=1)
+        outer.pack(side="right", fill="y")
+        outer.pack_propagate(False)
+        self.panel_canvas = tk.Canvas(outer, background=theme.surface, highlightthickness=0)
+        panel_bar = ttk.Scrollbar(outer, orient="vertical", command=self.panel_canvas.yview)
+        self.panel_canvas.configure(yscrollcommand=panel_bar.set)
+        panel_bar.pack(side="right", fill="y")
+        self.panel_canvas.pack(side="left", fill="both", expand=True)
+        self.panel = tk.Frame(self.panel_canvas, background=theme.surface)
+        window = self.panel_canvas.create_window(0, 0, window=self.panel, anchor="nw")
+        self.panel.bind("<Configure>", lambda e: self.panel_canvas.configure(scrollregion=self.panel_canvas.bbox("all")))
+        self.panel_canvas.bind("<Configure>", lambda e: self.panel_canvas.itemconfigure(window, width=e.width))
+        outer.bind("<Enter>", lambda e: self.panel_canvas.bind_all("<MouseWheel>", self._panel_wheel))
+        outer.bind("<Leave>", lambda e: self.panel_canvas.unbind_all("<MouseWheel>"))
         left = ttk.Frame(main, style="App.TFrame")
         left.pack(side="left", fill="both", expand=True)
         ttk.Style(self).configure("Review.Treeview", rowheight=THUMB[1] + 8)
@@ -103,6 +114,10 @@ class ReviewScreen(ttk.Frame):
         self.bind_all("<Control-z>", self._shortcut(self.undo))
         self.bind_all("<Control-y>", self._shortcut(self.redo))
         self.bind_all("<Control-f>", self._shortcut(lambda: self.search_entry.focus_set()))
+
+    def _panel_wheel(self, event) -> None:
+        if self.panel.winfo_reqheight() > self.panel_canvas.winfo_height():
+            self.panel_canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
     def _shortcut(self, action):
         def handler(event):
@@ -242,6 +257,7 @@ class ReviewScreen(ttk.Frame):
     def _clear_panel(self) -> None:
         for child in self.panel.winfo_children():
             child.destroy()
+        self.panel_canvas.yview_moveto(0)
 
     def _show_panel(self) -> None:
         self._clear_panel()

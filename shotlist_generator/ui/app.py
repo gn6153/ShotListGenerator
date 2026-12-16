@@ -9,6 +9,7 @@ from . import theme
 from .analysis_screen import AnalysisScreen
 from .input_screen import InputScreen
 from .review_screen import ReviewScreen
+from .save_screen import SaveScreen
 from .widgets import Header, confirm
 
 
@@ -35,6 +36,7 @@ class App(tk.Tk):
         self.add_screen("input", InputScreen(self.body, self))
         self.add_screen("analysis", AnalysisScreen(self.body, self))
         self.add_screen("review", ReviewScreen(self.body, self))
+        self.add_screen("save", SaveScreen(self.body, self))
         self.show("input")
         self.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -75,8 +77,9 @@ class App(tk.Tk):
             from .widgets import show_problems
             show_problems(self, "분석은 끝났지만 확인할 것이 있습니다", list(warnings))
 
-    def go_save(self) -> None:  # U5에서 저장 화면 연결
-        pass
+    def go_save(self) -> None:
+        self.screens["save"].load(self.session)
+        self.show("save", reached=3)
 
     def new_analysis(self) -> None:
         """검수 중 새 분석: 저장하지 않은 결과 폴더는 지우므로 먼저 묻는다."""
@@ -95,6 +98,13 @@ class App(tk.Tk):
         self.show("input")
 
     def close(self) -> None:
+        if getattr(self, "current", "") in ("review", "save") and self.session is not None and not self.session.saved:
+            answer = confirm(self, "저장하지 않고 닫을까요?", "검수한 내용은 저장되지 않고, 이번 분석이 만든 폴더도 지웁니다.",
+                             [("quit", "버리고 닫기"), ("stay", "계속 작업")], default="stay", cancel_key="stay")
+            if answer != "quit":
+                return
+            from .. import pipeline
+            pipeline.discard(self.session)
         if getattr(self, "current", "") == "analysis":
             answer = confirm(self, "분석을 중단할까요?", "분석 중입니다. 지금 닫으면 이번 분석 결과는 저장되지 않습니다.",
                              [("stop", "중단하고 닫기"), ("stay", "계속 분석")], default="stay", cancel_key="stay")
