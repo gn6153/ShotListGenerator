@@ -69,3 +69,4 @@ README 기준 배포는 FFmpeg 동봉, Whisper 모델 약 470MB, Python 없이 E
 ## 배포 빌드(2026-12-16)
 - `python tools/build_windows.py`: PyInstaller onedir·windowed, 아이콘(`shotlist_generator/assets/app.ico`), Whisper small 모델·`THIRD_PARTY_NOTICES.txt`·`설치안내.txt` 동봉, 빌드 끝에 `--check`(라이브러리·OCR·모델·아이콘·Tk·분석용 spawn 프로세스) 실행 후 ZIP. 결과 약 760MB(폴더)/550MB(ZIP). 별도 ffmpeg 실행 파일은 동봉하지 않는다(PyAV 휠에 내장).
 - 배포본 실제 분석 실행(영상 입력 후 분석·저장)과 다른 PC(한국어 OCR 팩, 백신)에서의 실행은 아직 확인하지 않았다.
+

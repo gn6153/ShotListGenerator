@@ -54,8 +54,18 @@ def run(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if "--check" in argv:
         return check()
-    from .ui.app import main
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(prog="ShotListGenerator")
+    for name in ("video", "scenario", "out", "episode"):  # 입력 칸을 미리 채워 연다(선택). 파일은 열기만 한다.
+        parser.add_argument(f"--{name}")
+    args, _ = parser.parse_known_args(argv)
+    from .ui.app import App
+    app = App()
+    screen = app.screens["input"]
+    for key, var in (("video", screen.video), ("scenario", screen.scenario), ("out", screen.out_root), ("episode", screen.episode)):
+        if getattr(args, key):
+            var.set(getattr(args, key))
+    app.mainloop()
     return 0
 
 
